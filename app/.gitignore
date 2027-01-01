@@ -1,0 +1,9 @@
+node_modules/
+dist/
+# Built by `npm run assets`.
+src/core/vendor.js
+# Local test material.
+public/selftest/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/models/

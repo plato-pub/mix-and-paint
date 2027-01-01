@@ -1,0 +1,6 @@
+Swatch.mlpackage — MobileNetV3-Small, 384 pixels
+Derived from timm/mobilenetv3_small_100.lamb_in1k, revision 76b303ec28c466e9df37f4745dfb7aef20ab87ae
+https://huggingface.co/timm/mobilenetv3_small_100.lamb_in1k
+Upstream license: Apache License 2.0 (LICENSE-Apache-2.0.txt)
+Mix and Paint added a foreground segmentation head, fine-tuned the network
+on paint tube images to find the printed color patch and converted it to Core ML.

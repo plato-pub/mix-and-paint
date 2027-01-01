@@ -1,0 +1,18 @@
+# macOS, editor and Python files
+.DS_Store
+.idea/
+__pycache__/
+*.pyc
+
+# Local working material: kept on the author's machine, not part of the published project.
+raw-materials/
+
+# Credentials and local signing material
+.env
+.env.*
+!.env.example
+*.p12
+*.p8
+*.mobileprovision
+*.xcuserstate
+xcuserdata/

@@ -1,0 +1,40 @@
+name: MixUITestRunner
+options:
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  Host:
+    type: application
+    platform: iOS
+    sources:
+      - Host
+    settings:
+      base:
+        PRODUCT_NAME: Host
+        PRODUCT_BUNDLE_IDENTIFIER: com.chihpowen.plato.mixandpaint.testhost
+        GENERATE_INFOPLIST_FILE: true
+        INFOPLIST_KEY_UILaunchScreen_Generation: true
+        SWIFT_VERSION: "5.0"
+  UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: ../MixUITests.swift
+    dependencies:
+      - target: Host
+    settings:
+      base:
+        PRODUCT_NAME: UITests
+        PRODUCT_BUNDLE_IDENTIFIER: com.chihpowen.plato.mixandpaint.uitests
+        GENERATE_INFOPLIST_FILE: true
+        TEST_TARGET_NAME: Host
+        SWIFT_VERSION: "5.0"
+schemes:
+  UITests:
+    build:
+      targets:
+        Host: all
+        UITests: [test]
+    test:
+      targets:
+        - UITests

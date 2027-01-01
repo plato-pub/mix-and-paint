@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paint tube identification experiments</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;color:#152f35;margin:2rem auto;max-width:940px;padding:0 1rem}
+a{color:#116a60}h2{margin-top:2.6rem}img{width:100%}table{border-collapse:collapse;width:100%;font-size:.92rem}th,td{padding:.55rem;text-align:left;border-bottom:1px solid #c9d7d5}td:nth-child(2){white-space:nowrap}tr.chosen{background:#e1f4ef}th{background:#153a42;color:white}caption{text-align:left;margin-bottom:.6rem}td:first-child{white-space:nowrap}
+</style>
+<a href="paint-tube-id.md">Paint tube identification guide</a>
+<h1>Paint tube identification experiments</h1>
+<a href="#mobile">Jump to MobileNetV3 and the resolution comparison</a>
+<p>Each row describes one experiment. TUBE and SW identify tube and swatch training runs. PM identifies a paint matcher, TS a two-stage matcher and OCR a crop preparation method. Teal marks the selected configurations. The tables give the settings for each run.</p>
+<h2 id="tube">Tube segmentation with YOLO26n-seg</h2><p>We fine-tuned the same YOLO26n-seg network pretrained on everyday objects (COCO). Mask mAP averages precision over overlap thresholds from 50% to 95% against masks from the Segment Anything Model (SAM).</p><img src="assets/paint-id/tube.png" alt="Tube segmentation"><table><thead><tr><th>Run</th><th>Result</th><th>Configuration</th></tr></thead><tbody>
+<tr class=""><td>TUBE-01</td><td>76.67%</td><td>All training scenes, all model layers trained, AdamW optimizer, initial learning rate 0.001, cosine learning-rate schedule, 17 epochs.</td></tr>
+<tr class=""><td>TUBE-02</td><td>73.98%</td><td>All training scenes, first 10 backbone layers frozen, AdamW optimizer, initial learning rate 0.001, cosine learning-rate schedule, 20 epochs.</td></tr>
+<tr class=""><td>TUBE-03</td><td>65.37%</td><td>Training scenes with at most 7 tubes, all model layers trained, AdamW optimizer, initial learning rate 0.001, cosine learning-rate schedule, 10 epochs.</td></tr>
+<tr class=""><td>TUBE-04</td><td>64.12%</td><td>Training scenes with at most 7 tubes, first 10 backbone layers frozen, AdamW optimizer, initial learning rate 0.001, cosine learning-rate schedule, 15 epochs.</td></tr>
+<tr class=""><td>TUBE-05</td><td>27.16%</td><td>Training scenes with at most 3 tubes, all model layers trained, AdamW optimizer, initial learning rate 0.001, cosine learning-rate schedule, 15 epochs.</td></tr>
+<tr class=""><td>TUBE-06</td><td>29.94%</td><td>Training scenes with at most 3 tubes, first 10 backbone layers frozen, AdamW optimizer, initial learning rate 0.001, cosine learning-rate schedule, 8 epochs.</td></tr>
+<tr class="chosen"><td>TUBE-07</td><td>77.51%</td><td>All training scenes, all model layers trained, AdamW optimizer, initial learning rate 0.0003, no cosine schedule, 17 epochs.</td></tr>
+<tr class=""><td>TUBE-08</td><td>62.29%</td><td>Training scenes with at most 7 tubes, all model layers trained, SGD optimizer, initial learning rate 0.01, cosine learning-rate schedule, 9 epochs.</td></tr>
+<tr class=""><td>TUBE-09</td><td>26.33%</td><td>Training scenes with at most 3 tubes, all model layers trained, AdamW optimizer, initial learning rate 0.0003, no cosine schedule, 8 epochs.</td></tr></tbody></table>
+<!-- mobile-results -->
+<section id="mobile">
+<h2>Tube segmentation with MobileNetV3</h2>
+<p>Can a small model find more tubes in a crowded photo without adding false detections? We fine-tuned an ImageNet backbone to predict tube interiors and boundaries. Each point below is a MobileNet experiment. The earlier YOLO runs use a different evaluator.</p>
+<p><b>Recall</b> counts the share of reference tubes found. <b>Precision</b> counts the share of predictions that matched a tube. A match needs at least 50% mask intersection over union with one SAM reference. Mask AP averages over thresholds from 50% to 95%.</p>
+<h3>Resolution on the test photos</h3>
+<p>All three runs start from the same 512 px checkpoint (08) and fine-tune for ten epochs on identical batches. We select checkpoints on validation, then count matches in the same 31 test photos. The crowded column covers six photos with at least eight tubes each.</p>
+<div style="overflow-x:auto"><table><thead><tr><th>Run</th><th>Input</th><th>Found</th><th>Crowded</th><th>Recall</th><th>Precision</th><th>Mask AP</th><th>iPhone X</th></tr></thead><tbody>
+<tr><td>12a</td><td>512 px</td><td>119/165</td><td>45/75</td><td>72.1%</td><td>80.4%</td><td>51.2%</td><td>34.5 ms</td></tr>
+<tr><td>17</td><td>640 px</td><td>122/165</td><td>48/75</td><td>73.9%</td><td>84.1%</td><td>55.2%</td><td>48.6 ms</td></tr>
+<tr><td>18</td><td>768 px</td><td>122/165</td><td>47/75</td><td>73.9%</td><td>82.4%</td><td>54.2%</td><td>70.4 ms</td></tr>
+</tbody></table></div>
+<p><small>Phone times are median CPU-only Core ML predictions over 30 warm runs. They exclude image preparation and mask grouping. Scores come from PyTorch.</small></p>
+<p>640 px gave the best balance on these photos. It found three more tubes than 512 px, all in crowded scenes, and produced six fewer false positives. Moving to 768 px found no additional tubes overall and took another 22 ms per prediction. At the stricter 75% overlap threshold, 512 and 640 px both matched 103 tubes.</p>
+<details><summary>What did fine-tuning add at each resolution?</summary>
+<p>We first ran the unchanged 512 px model (08) at each input size. Then we fine-tuned it at that size. Each pair below uses the same 193 validation tubes.</p>
+<div style="overflow-x:auto"><table><thead><tr><th>Input</th><th>Stage</th><th>Found</th><th>Recall</th><th>Precision</th><th>Mask AP</th></tr></thead><tbody>
+<tr><td>512 px</td><td>Before</td><td>152/193</td><td>78.8%</td><td>81.7%</td><td>51.4%</td></tr>
+<tr><td>512 px</td><td>After</td><td>147/193</td><td>76.2%</td><td>80.8%</td><td>50.4%</td></tr>
+<tr><td>640 px</td><td>Before</td><td>154/193</td><td>79.8%</td><td>75.9%</td><td>51.9%</td></tr>
+<tr><td>640 px</td><td>After</td><td>159/193</td><td>82.4%</td><td>80.7%</td><td>57.2%</td></tr>
+<tr><td>768 px</td><td>Before</td><td>163/193</td><td>84.5%</td><td>78.0%</td><td>53.2%</td></tr>
+<tr><td>768 px</td><td>After</td><td>165/193</td><td>85.5%</td><td>82.1%</td><td>60.4%</td></tr>
+</tbody></table></div></details>
+<h3>Validation results by experiment</h3>
+<p>Runs 00–08 explore training and architecture. Runs 09–11 change only how we interpret or combine predictions from 08. Runs 12a–18 fine-tune 08. For these later runs we prioritize recall with at least 75% precision on validation.</p>
+<div style="overflow-x:auto"><svg viewBox="0 0 930 280" style="display:block;min-width:790px;width:100%;font:13px system-ui;fill:#153a42" role="img" aria-label="Validation recall and precision by run, with numeric values in the table below">
+<text x="9" y="239.0">40%</text><path d="M50 235.0 H912" stroke="#d6e3e0"/>
+<text x="9" y="201.0">50%</text><path d="M50 197.0 H912" stroke="#d6e3e0"/>
+<text x="9" y="163.0">60%</text><path d="M50 159.0 H912" stroke="#d6e3e0"/>
+<text x="9" y="125.0">70%</text><path d="M50 121.0 H912" stroke="#d6e3e0"/>
+<text x="9" y="87.0">80%</text><path d="M50 83.0 H912" stroke="#d6e3e0"/>
+<text x="9" y="49.0">90%</text><path d="M50 45.0 H912" stroke="#d6e3e0"/>
+<text x="61" y="261" text-anchor="middle">00</text>
+<text x="103" y="261" text-anchor="middle">01</text>
+<text x="145" y="261" text-anchor="middle">02</text>
+<text x="187" y="261" text-anchor="middle">03</text>
+<text x="229" y="261" text-anchor="middle">04</text>
+<text x="271" y="261" text-anchor="middle">05</text>
+<text x="313" y="261" text-anchor="middle">06</text>
+<text x="355" y="261" text-anchor="middle">07</text>
+<text x="397" y="261" text-anchor="middle">08</text>
+<text x="439" y="261" text-anchor="middle">09</text>
+<text x="481" y="261" text-anchor="middle">10</text>
+<text x="523" y="261" text-anchor="middle">10b</text>
+<text x="565" y="261" text-anchor="middle">11</text>
+<text x="607" y="261" text-anchor="middle">12a</text>
+<text x="649" y="261" text-anchor="middle">12b</text>
+<text x="691" y="261" text-anchor="middle">13</text>
+<text x="733" y="261" text-anchor="middle">14</text>
+<text x="775" y="261" text-anchor="middle">15</text>
+<text x="817" y="261" text-anchor="middle">16</text>
+<text x="859" y="261" text-anchor="middle">17</text>
+<text x="901" y="261" text-anchor="middle">18</text>
+<polyline points="61,105.45 103,111.35 145,117.26 187,134.98 229,85.76 271,93.63 313,103.48 355,105.45 397,87.73 439,85.76 481,188.14 523,197.98 565,58.19 607,97.57 649,97.57 691,101.51 733,95.60 775,95.60 817,101.51 859,73.94 901,62.13" stroke="#006a62" fill="none" stroke-width="2.5" />
+<circle cx="61" cy="105.45" r="4.5" fill="#006a62"><title>00 · Recall 74.1%</title></circle>
+<circle cx="103" cy="111.35" r="4.5" fill="#006a62"><title>01 · Recall 72.5%</title></circle>
+<circle cx="145" cy="117.26" r="4.5" fill="#006a62"><title>02 · Recall 71.0%</title></circle>
+<circle cx="187" cy="134.98" r="4.5" fill="#006a62"><title>03 · Recall 66.3%</title></circle>
+<circle cx="229" cy="85.76" r="4.5" fill="#006a62"><title>04 · Recall 79.3%</title></circle>
+<circle cx="271" cy="93.63" r="4.5" fill="#006a62"><title>05 · Recall 77.2%</title></circle>
+<circle cx="313" cy="103.48" r="4.5" fill="#006a62"><title>06 · Recall 74.6%</title></circle>
+<circle cx="355" cy="105.45" r="4.5" fill="#006a62"><title>07 · Recall 74.1%</title></circle>
+<circle cx="397" cy="87.73" r="4.5" fill="#006a62"><title>08 · Recall 78.8%</title></circle>
+<circle cx="439" cy="85.76" r="4.5" fill="#006a62"><title>09 · Recall 79.3%</title></circle>
+<circle cx="481" cy="188.14" r="4.5" fill="#006a62"><title>10 · Recall 52.3%</title></circle>
+<circle cx="523" cy="197.98" r="4.5" fill="#006a62"><title>10b · Recall 49.7%</title></circle>
+<circle cx="565" cy="58.19" r="4.5" fill="#006a62"><title>11 · Recall 86.5%</title></circle>
+<circle cx="607" cy="97.57" r="4.5" fill="#006a62"><title>12a · Recall 76.2%</title></circle>
+<circle cx="649" cy="97.57" r="4.5" fill="#006a62"><title>12b · Recall 76.2%</title></circle>
+<circle cx="691" cy="101.51" r="4.5" fill="#006a62"><title>13 · Recall 75.1%</title></circle>
+<circle cx="733" cy="95.60" r="4.5" fill="#006a62"><title>14 · Recall 76.7%</title></circle>
+<circle cx="775" cy="95.60" r="4.5" fill="#006a62"><title>15 · Recall 76.7%</title></circle>
+<circle cx="817" cy="101.51" r="4.5" fill="#006a62"><title>16 · Recall 75.1%</title></circle>
+<circle cx="859" cy="73.94" r="4.5" fill="#006a62"><title>17 · Recall 82.4%</title></circle>
+<circle cx="901" cy="62.13" r="4.5" fill="#006a62"><title>18 · Recall 85.5%</title></circle>
+<circle cx="68" cy="21.00" r="4.5" fill="#006a62"><title>Recall</title></circle>
+<text x="80" y="26" fill="#006a62" font-weight="bold">Recall</text>
+<polyline points="61,106.90 103,104.02 145,104.07 187,115.27 229,123.92 271,136.47 313,100.51 355,88.43 397,76.46 439,77.74 481,161.24 523,185.45 565,84.81 607,80.08 649,74.93 691,75.70 733,69.26 775,76.28 817,79.18 859,80.30 901,75.06" stroke="#b14e18" fill="none" stroke-width="2.5" stroke-dasharray="6 4"/>
+<rect x="57" y="102.90" width="8" height="8" fill="#b14e18"><title>00 · Precision 73.7%</title></rect>
+<rect x="99" y="100.02" width="8" height="8" fill="#b14e18"><title>01 · Precision 74.5%</title></rect>
+<rect x="141" y="100.07" width="8" height="8" fill="#b14e18"><title>02 · Precision 74.5%</title></rect>
+<rect x="183" y="111.27" width="8" height="8" fill="#b14e18"><title>03 · Precision 71.5%</title></rect>
+<rect x="225" y="119.92" width="8" height="8" fill="#b14e18"><title>04 · Precision 69.2%</title></rect>
+<rect x="267" y="132.47" width="8" height="8" fill="#b14e18"><title>05 · Precision 65.9%</title></rect>
+<rect x="309" y="96.51" width="8" height="8" fill="#b14e18"><title>06 · Precision 75.4%</title></rect>
+<rect x="351" y="84.43" width="8" height="8" fill="#b14e18"><title>07 · Precision 78.6%</title></rect>
+<rect x="393" y="72.46" width="8" height="8" fill="#b14e18"><title>08 · Precision 81.7%</title></rect>
+<rect x="435" y="73.74" width="8" height="8" fill="#b14e18"><title>09 · Precision 81.4%</title></rect>
+<rect x="477" y="157.24" width="8" height="8" fill="#b14e18"><title>10 · Precision 59.4%</title></rect>
+<rect x="519" y="181.45" width="8" height="8" fill="#b14e18"><title>10b · Precision 53.0%</title></rect>
+<rect x="561" y="80.81" width="8" height="8" fill="#b14e18"><title>11 · Precision 79.5%</title></rect>
+<rect x="603" y="76.08" width="8" height="8" fill="#b14e18"><title>12a · Precision 80.8%</title></rect>
+<rect x="645" y="70.93" width="8" height="8" fill="#b14e18"><title>12b · Precision 82.1%</title></rect>
+<rect x="687" y="71.70" width="8" height="8" fill="#b14e18"><title>13 · Precision 81.9%</title></rect>
+<rect x="729" y="65.26" width="8" height="8" fill="#b14e18"><title>14 · Precision 83.6%</title></rect>
+<rect x="771" y="72.28" width="8" height="8" fill="#b14e18"><title>15 · Precision 81.8%</title></rect>
+<rect x="813" y="75.18" width="8" height="8" fill="#b14e18"><title>16 · Precision 81.0%</title></rect>
+<rect x="855" y="76.30" width="8" height="8" fill="#b14e18"><title>17 · Precision 80.7%</title></rect>
+<rect x="897" y="71.06" width="8" height="8" fill="#b14e18"><title>18 · Precision 82.1%</title></rect>
+<rect x="184" y="17.00" width="8" height="8" fill="#b14e18"><title>Precision</title></rect>
+<text x="200" y="26" fill="#b14e18" font-weight="bold">Precision</text>
+</svg></div><div style="overflow-x:auto"><table><caption>How each run changed the model · 32 validation photos, 193 tubes</caption><thead><tr><th>Run</th><th>Recall</th><th>Precision</th><th>Mask AP</th><th>Experiment</th></tr></thead><tbody>
+<tr><td>00</td><td>74.1%</td><td>73.7%</td><td>42.7%</td><td style="min-width:230px">Initial MobileNetV3-Small at 384 px with a foreground and boundary head.</td></tr>
+<tr><td>01</td><td>72.5%</td><td>74.5%</td><td>39.7%</td><td style="min-width:230px">Train for 50 epochs with a cosine learning rate schedule.</td></tr>
+<tr><td>02</td><td>71.0%</td><td>74.5%</td><td>45.1%</td><td style="min-width:230px">Give photos with six or more tubes triple the sampling weight.</td></tr>
+<tr><td>03</td><td>66.3%</td><td>71.5%</td><td>33.6%</td><td style="min-width:230px">Mix in synthetic collections made from training cutouts.</td></tr>
+<tr><td>04</td><td>79.3%</td><td>69.2%</td><td>34.8%</td><td style="min-width:230px">Predict tube centers and pixel offsets to separate touching tubes.</td></tr>
+<tr><td>05</td><td>77.2%</td><td>65.9%</td><td>33.5%</td><td style="min-width:230px">Train the center model with synthetic collections.</td></tr>
+<tr><td>06</td><td>74.6%</td><td>75.4%</td><td>46.5%</td><td style="min-width:230px">Raise the crowded-photo model to 512 px.</td></tr>
+<tr><td>07</td><td>74.1%</td><td>78.6%</td><td>44.5%</td><td style="min-width:230px">Try MobileNetV3-Large at 384 px with crowded photos weighted more heavily.</td></tr>
+<tr><td>08</td><td>78.8%</td><td>81.7%</td><td>51.4%</td><td style="min-width:230px">Train the 512 px crowded-photo model for 50 epochs. Use epoch 23 for later experiments.</td></tr>
+<tr><td>09</td><td>79.3%</td><td>81.4%</td><td>50.5%</td><td style="min-width:230px">Tune foreground, boundary and area thresholds.</td></tr>
+<tr><td>10</td><td>52.3%</td><td>59.4%</td><td>10.5%</td><td style="min-width:230px">Split touching tubes with a distance transform and watershed.</td></tr>
+<tr><td>10b</td><td>49.7%</td><td>53.0%</td><td>8.2%</td><td style="min-width:230px">Repeat watershed with explicit background markers.</td></tr>
+<tr><td>11</td><td>86.5%</td><td>79.5%</td><td>56.3%</td><td style="min-width:230px">Combine one full view with four overlapping crops.</td></tr>
+<tr><td>12a</td><td>76.2%</td><td>80.8%</td><td>50.4%</td><td style="min-width:230px">Continue training on RGB at 512 px. This is the control.</td></tr>
+<tr><td>12b</td><td>76.2%</td><td>82.1%</td><td>50.6%</td><td style="min-width:230px">Add horizontal and vertical Sobel edges to RGB.</td></tr>
+<tr><td>13</td><td>75.1%</td><td>81.9%</td><td>49.2%</td><td style="min-width:230px">Learn to locate swatches during training.</td></tr>
+<tr><td>14</td><td>76.7%</td><td>83.6%</td><td>49.0%</td><td style="min-width:230px">Learn distance to each tube’s edge during training.</td></tr>
+<tr><td>15</td><td>76.7%</td><td>81.8%</td><td>49.8%</td><td style="min-width:230px">Learn swatch locations and distance to the edge together.</td></tr>
+<tr><td>16</td><td>75.1%</td><td>81.0%</td><td>50.0%</td><td style="min-width:230px">Feed the predicted swatch map into the tube head.</td></tr>
+<tr><td>17</td><td>82.4%</td><td>80.7%</td><td>57.2%</td><td style="min-width:230px">Fine-tune and evaluate at 640 px.</td></tr>
+<tr><td>18</td><td>85.5%</td><td>82.1%</td><td>60.4%</td><td style="min-width:230px">Fine-tune and evaluate at 768 px.</td></tr>
+</tbody></table></div></section>
+<!-- /mobile-results -->
+<h2 id="swatch">Swatch segmentation</h2><p>The first five rows show the original validation scores. When we reevaluated the selected swatch model alongside the version trained on extra data, it scored 92.73% versus 91.04%.</p><img src="assets/paint-id/swatch.png" alt="Swatch segmentation"><table><thead><tr><th>Run</th><th>Result</th><th>Configuration</th></tr></thead><tbody>
+<tr class=""><td>SW-01</td><td>89.31%</td><td>Started from COCO-pretrained YOLO26n-seg, all model layers trained, AdamW optimizer, initial learning rate 0.0003, no cosine schedule, 300 seconds.</td></tr>
+<tr class=""><td>SW-02</td><td>89.82%</td><td>Started from COCO-pretrained YOLO26n-seg, all model layers trained, AdamW optimizer, initial learning rate 0.001, cosine learning-rate schedule, 449 seconds.</td></tr>
+<tr class=""><td>SW-03</td><td>91.90%</td><td>Started from COCO-pretrained YOLO26n-seg, first 10 backbone layers frozen, AdamW optimizer, initial learning rate 0.0003, no cosine schedule, 305 seconds.</td></tr>
+<tr class="chosen"><td>SW-04</td><td>92.11%</td><td>Started from TUBE-07, the trained tube segmentation model, all model layers trained, AdamW optimizer, initial learning rate 0.0003, no cosine schedule, 248 seconds. </td></tr>
+<tr class=""><td>SW-05</td><td>89.53%</td><td>Started from COCO-pretrained YOLO26n-seg, all model layers trained, SGD optimizer, initial learning rate 0.01, cosine learning-rate schedule, 612 seconds.</td></tr>
+<tr class=""><td>SW-06</td><td>91.04%</td><td>Started from the selected swatch checkpoint (SW-04), incremental fine-tuning with prior training data and new augmented tubes, all layers trained, AdamW, initial learning rate 0.0001.</td></tr></tbody></table>
+<h2 id="matcher">Catalog matching</h2><p>All matchers used the same original-size masked crops. With enlarged rectangles, the three two-stage variants tied on first choices. The original two-stage search alone placed all 30 expected products in its top three.</p><img src="assets/paint-id/matcher.png" alt="Catalog matching"><table><thead><tr><th>Run</th><th>Result</th><th>Configuration</th></tr></thead><tbody>
+<tr class=""><td>PM-01</td><td>0/30</td><td>Exact text tokens.</td></tr>
+<tr class=""><td>PM-02</td><td>4/30</td><td>Tokens and substring matches.</td></tr>
+<tr class=""><td>PM-03</td><td>8/30</td><td>Tokens, substrings and edit distance.</td></tr>
+<tr class=""><td>PM-04</td><td>8/30</td><td>Edit distance and a weak swatch-family bonus.</td></tr>
+<tr class=""><td>PM-05</td><td>9/30</td><td>Edit distance and a weak RGB-similarity bonus.</td></tr>
+<tr class=""><td>PM-06</td><td>9/30</td><td>Indexed fragments and Smith–Waterman with a hard color-family filter.</td></tr>
+<tr class=""><td>PM-07</td><td>8/30</td><td>Indexed fragments and Smith–Waterman without the family filter.</td></tr>
+<tr class=""><td>PM-08</td><td>6/30</td><td>Indexed local alignment with product-number evidence and name normalization.</td></tr>
+<tr class="chosen"><td>TS-00</td><td>12/30</td><td>Retrieve up to 30 entries, then score edit distance and color family agreement.</td></tr>
+<tr class=""><td>TS-05</td><td>13/30</td><td>Two-stage search with OCR words pooled across lines.</td></tr>
+<tr class=""><td>PM-11</td><td>11/30</td><td>Full-catalog scorer with pooled OCR words.</td></tr>
+<tr class=""><td>TS-06</td><td>14/30</td><td>Two-stage search with aliases, short fuzzy fragments and supported-brand expansion.</td></tr>
+<tr class=""><td>PM-12</td><td>13/30</td><td>Full-catalog scorer with aliases and contextual product numbers.</td></tr></tbody></table>
+<h2 id="ocr">OCR crop preparation</h2><p>All runs used Apple Vision and the same two-stage matcher. A 768-pixel long side caps the input size for large photos.</p><img src="assets/paint-id/ocr.png" alt="OCR crop preparation"><table><thead><tr><th>Run</th><th>Result</th><th>Configuration</th></tr></thead><tbody>
+<tr class=""><td>OCR-01</td><td>25/30</td><td>Original tube mask, enlarged 3×. </td></tr>
+<tr class=""><td>OCR-02</td><td>24/30</td><td>Tube mask padded 2 source pixels, enlarged 3×. </td></tr>
+<tr class=""><td>OCR-03</td><td>25/30</td><td>Tube mask padded 5 source pixels, enlarged 3×. </td></tr>
+<tr class=""><td>OCR-04</td><td>9/30</td><td>Original pixels in the axis-aligned box, original size. </td></tr>
+<tr class=""><td>OCR-05</td><td>26/30</td><td>Original-pixel axis-aligned box, enlarged 3×. </td></tr>
+<tr class=""><td>OCR-06</td><td>25/30</td><td>Axis-aligned box resized until both sides are at least 256 pixels. </td></tr>
+<tr class=""><td>OCR-07</td><td>24/30</td><td>Axis-aligned box resized until both sides are at least 512 pixels. </td></tr>
+<tr class="chosen"><td>OCR-08</td><td>25/30</td><td>Selected axis-aligned original-pixel box, longest side 768, aspect ratio preserved, no arbitrary-angle deskew. </td></tr></tbody></table></html>

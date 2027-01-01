@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSCameraUsageDescription</key>
+  <string>Mix and Paint uses the camera to photograph your paint tubes and the picture you want to paint. Photos stay on this device.</string>
+  <key>NSPhotoLibraryUsageDescription</key>
+  <string>Mix and Paint opens the photos you choose. Photos stay on this device.</string>
+</dict>
+</plist>

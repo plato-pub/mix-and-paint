@@ -1,0 +1,72 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Mix and Paint",
+  "version": "0.1.0",
+  "identifier": "com.chihpowen.plato.mixandpaint",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:1420",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Mix and Paint",
+        "width": 430,
+        "height": 900
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "iOS": {
+      "minimumSystemVersion": "16.0",
+      "frameworks": [
+        "CoreML",
+        "Vision",
+        "CoreVideo",
+        "ImageIO"
+      ]
+    },
+    "macOS": {
+      "minimumSystemVersion": "14.0",
+      "frameworks": []
+    },
+    "resources": {
+      "../models/Tube-NOTICE.txt": "models/Tube-NOTICE.txt",
+      "../models/LICENSE-Apache-2.0.txt": "models/LICENSE-Apache-2.0.txt",
+      "models/Swapper.mlmodelc/metadata.json": "models/Swapper.mlmodelc/metadata.json",
+      "models/Swapper.mlmodelc/model.mil": "models/Swapper.mlmodelc/model.mil",
+      "models/Swapper.mlmodelc/coremldata.bin": "models/Swapper.mlmodelc/coremldata.bin",
+      "models/Swapper.mlmodelc/weights/weight.bin": "models/Swapper.mlmodelc/weights/weight.bin",
+      "models/Swapper.mlmodelc/analytics/coremldata.bin": "models/Swapper.mlmodelc/analytics/coremldata.bin",
+      "models/SwapperGPU.mlmodelc/metadata.json": "models/SwapperGPU.mlmodelc/metadata.json",
+      "models/SwapperGPU.mlmodelc/model.mil": "models/SwapperGPU.mlmodelc/model.mil",
+      "models/SwapperGPU.mlmodelc/coremldata.bin": "models/SwapperGPU.mlmodelc/coremldata.bin",
+      "models/SwapperGPU.mlmodelc/weights/weight.bin": "models/SwapperGPU.mlmodelc/weights/weight.bin",
+      "models/SwapperGPU.mlmodelc/analytics/coremldata.bin": "models/SwapperGPU.mlmodelc/analytics/coremldata.bin",
+      "models/Tube.mlmodelc/metadata.json": "models/Tube.mlmodelc/metadata.json",
+      "models/Tube.mlmodelc/model.mil": "models/Tube.mlmodelc/model.mil",
+      "models/Tube.mlmodelc/coremldata.bin": "models/Tube.mlmodelc/coremldata.bin",
+      "models/Tube.mlmodelc/weights/weight.bin": "models/Tube.mlmodelc/weights/weight.bin",
+      "models/Tube.mlmodelc/analytics/coremldata.bin": "models/Tube.mlmodelc/analytics/coremldata.bin",
+      "models/Swatch.mlmodelc/metadata.json": "models/Swatch.mlmodelc/metadata.json",
+      "models/Swatch.mlmodelc/model.mil": "models/Swatch.mlmodelc/model.mil",
+      "models/Swatch.mlmodelc/coremldata.bin": "models/Swatch.mlmodelc/coremldata.bin",
+      "models/Swatch.mlmodelc/weights/weight.bin": "models/Swatch.mlmodelc/weights/weight.bin",
+      "models/Swatch.mlmodelc/analytics/coremldata.bin": "models/Swatch.mlmodelc/analytics/coremldata.bin"
+    }
+  }
+}
