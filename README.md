@@ -49,7 +49,7 @@ The data comes from public product pages, image searches and published research.
 - **Paint-tube photos and masks** train and evaluate the tube detector. Cropped tube images and draft swatch labels support a separate swatch segmentation model. Product photos with readable labels are used to explore OCR and paint identification.
 - **Paint catalog and manufacturer swatches** provide paint names, brands, pigment codes and approximate colors. The catalog supports matching OCR results to products and estimating model inputs for paints outside Williamsburg.
 - **Williamsburg mixer samples** record paint combinations, proportions and displayed RGB results. They are used to fit the paint-mixing model and test recipe search.
-- **Retailer and maker swatches, mixing cards, and published tint data** provide extra color and known-ratio examples to estimate or check paint strength across brands.
+- **Swatches, mixing cards, and published tint data** provide extra color and known-ratio examples to estimate or check paint strength across brands.
 - **Published paint measurements** provide external checks. In particular, Asadi et al. (2020)'s measured Old Holland mixes are held out to score mixing predictions; they are not used to fit the model. TU Delft spectra and other published measurements support separate comparisons.
 
 ## Coloring theory tutorial
