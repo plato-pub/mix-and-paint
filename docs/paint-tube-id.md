@@ -19,15 +19,51 @@ We also ran the app’s Swift decoder and Core ML model on the same photos on a 
 
 ## Architecture overview
 
-The illustration shows the original YOLO prototype. In the current app, MobileNetV3 replaces both YOLO models. The swatch and text stages still follow tube detection.
+The tube masks in the top-right picture come from the earlier YOLO prototype; the steps are the same in the current app.
 
-![A fine-tuned YOLO model finds each tube. Apple Vision reads the rectangular label crop while a second YOLO model locates the swatch on the isolated tube. A two-stage catalog search ranks paint suggestions by label text and gives a small bonus for matching color families. The example shows how partial text can outweigh a color mismatch.](assets/paint-id/overview.png)
+![A fine-tuned MobileNetV3 model finds each tube. Apple Vision reads the rectangular label crop while a second MobileNetV3 model locates the swatch on the tube. A two-stage catalog search ranks paint suggestions by label text and gives a small bonus for matching color families. The example shows how partial text can outweigh a color mismatch.](assets/paint-id/overview.png)
 
 [Original photo](assets/paint-id/collection.jpg) · [Charts and experiment settings](paint-id-charts.html)
 
 ## Finding the tubes
 
 The app uses **MobileNet run 17**. We fine-tuned the 512-pixel tube detector for ten more epochs at 640 pixels and selected epoch nine on validation. The model predicts two 160 × 160 maps, one for tube interiors and one for boundaries. We enlarge the maps, separate the interiors along strong boundaries and assign the remaining foreground pixels to their nearest interior. Each mask gives us a rectangle in the original photo for reading the label.
+
+### The MobileNetV3 experiments
+
+Replacing YOLO took 21 runs. The table gives each run's score on the same validation photos: recall and precision at 50% mask overlap against the SAM reference masks, and mask AP averaged over overlaps from 50% to 95%. **Run 17 is the one we selected.**
+
+| Run | Recall | Precision | Mask AP | What changed |
+|---|---:|---:|---:|---|
+| 00 | 74.1% | 73.7% | 42.7% | Initial MobileNetV3-Small at 384 px with a foreground and boundary head. |
+| 01 | 72.5% | 74.5% | 39.7% | Train for 50 epochs with a cosine learning rate schedule. |
+| 02 | 71.0% | 74.5% | 45.1% | Give photos with six or more tubes triple the sampling weight. |
+| 03 | 66.3% | 71.5% | 33.6% | Mix in synthetic collections made from training cutouts. |
+| 04 | 79.3% | 69.2% | 34.8% | Predict tube centers and pixel offsets to separate touching tubes. |
+| 05 | 77.2% | 65.9% | 33.5% | Train the center model with synthetic collections. |
+| 06 | 74.6% | 75.4% | 46.5% | Raise the crowded-photo model to 512 px. |
+| 07 | 74.1% | 78.6% | 44.5% | Try MobileNetV3-Large at 384 px with crowded photos weighted more heavily. |
+| 08 | 78.8% | 81.7% | 51.4% | Train the 512 px crowded-photo model for 50 epochs. Use epoch 23 for later experiments. |
+| 09 | 79.3% | 81.4% | 50.5% | Tune foreground, boundary and area thresholds. |
+| 10 | 52.3% | 59.4% | 10.5% | Split touching tubes with a distance transform and watershed. |
+| 10b | 49.7% | 53.0% | 8.2% | Repeat watershed with explicit background markers. |
+| 11 | 86.5% | 79.5% | 56.3% | Combine one full view with four overlapping crops. |
+| 12a | 76.2% | 80.8% | 50.4% | Continue training on RGB at 512 px. This is the control. |
+| 12b | 76.2% | 82.1% | 50.6% | Add horizontal and vertical Sobel edges to RGB. |
+| 13 | 75.1% | 81.9% | 49.2% | Learn to locate swatches during training. |
+| 14 | 76.7% | 83.6% | 49.0% | Learn distance to each tube’s edge during training. |
+| 15 | 76.7% | 81.8% | 49.8% | Learn swatch locations and distance to the edge together. |
+| 16 | 75.1% | 81.0% | 50.0% | Feed the predicted swatch map into the tube head. |
+| **17** | **82.4%** | **80.7%** | **57.2%** | **Fine-tune and evaluate at 640 px. This is the model in the app.** |
+| 18 | 85.5% | 82.1% | 60.4% | Fine-tune and evaluate at 768 px. |
+
+Three things decided the choice:
+
+- **Touching tubes were the hard part.** Predicting tube centers (04, 05) and splitting with a watershed (10, 10b) raised recall or lost it badly, and both cost precision. A boundary map with nearest-interior filling held up best.
+- **Crowded photos and resolution helped most.** Weighting crowded photos, moving to 512 pixels and training longer gave run 08, the base for everything after it. Fine-tuning at 640 and 768 pixels (17, 18) gave the largest gains after that.
+- **Run 17 over runs 18 and 11.** On the held-out test photos, 640 and 768 pixels found the same number of tubes, and 640 made fewer false detections and was 22 ms faster on iPhone X. Run 11, which combines a full view with four crops, scored highest on validation recall but on the test photos it added many more false detections than matches.
+
+The extra training signals in runs 12b to 16 (edges, swatch locations, distance to the tube's edge) changed little. [Charts and test-photo results](paint-id-charts.html#mobile)
 
 ### Earlier YOLO prototype
 
@@ -119,19 +155,27 @@ The **SW** numbers identify swatch experiments. The first five runs started inde
 | SW-03     | General objects               | All except the first ten backbone layers     | AdamW, 0.0003                       |              91.90% |
 | **SW-04** | **Whole tubes**               | **All layers**                               | **AdamW, 0.0003**                   |          **92.11%** |
 | SW-05     | General objects               | All layers                                   | SGD, 0.01 with cosine decay         |              89.53% |
-| SW-06     | Selected swatch model (SW-04) | All layers, with extra training variants      | AdamW, 0.0001                       |              91.04% |
+| SW-06     | Best YOLO swatch model (SW-04) | All layers, with extra training variants      | AdamW, 0.0001                       |              91.04% |
 
 With the same optimizer and all layers trainable, starting from the tube model improved validation mask mAP by **2.80 percentage points** over starting from general objects (SW-04 versus SW-01). Freezing the early layers of the general model came within 0.21 points of the winner. We kept the tube-based model after six epochs. It scored 89.53% on the original test set.
 
 ### Could we replace YOLO for swatches too?
 
-We fine-tuned a separate 384-pixel MobileNetV3-Small to find the printed patch. On 20 realistic crops it matched 14 at 50% overlap, compared with 13 for the current YOLO swatch detector. At 75% overlap both matched five. Its Core ML model took 17.0 ms per crop on the iPhone X CPU, compared with 69.9 ms for YOLO. The one-crop difference is too small to establish an accuracy advantage, but it is enough to switch: **the app now uses the MobileNetV3 swatch model.** It predicts one 96 × 96 map. We enlarge it to 384 pixels, keep connected patches with probability of at least 0.8 and take the patch with the highest average probability. On three tubes from one photo, the app's Swift decoder picked the same patch as a Python reference.
+We fine-tuned a separate 384-pixel MobileNetV3-Small to find the printed patch. On 20 realistic crops it matched 14 at 50% overlap, compared with 13 for the YOLO swatch detector. At 75% overlap both matched five. Its Core ML model took 17.0 ms per crop on the iPhone X CPU, compared with 69.9 ms for YOLO. The one-crop difference is too small to establish an accuracy advantage, but it is enough to switch: **the app now uses the MobileNetV3 swatch model.** It predicts one 96 × 96 map. We enlarge it to 384 pixels, keep connected patches with probability of at least 0.8 and take the patch with the highest average probability. On three tubes from one photo, the app's Swift decoder picked the same patch as a Python reference.
+
+| Swatch model | Original test, 50% | Original test, 75% | Realistic crops, 50% | Realistic crops, 75% | iPhone X CPU |
+|---|---:|---:|---:|---:|---:|
+| YOLO SW-04 | 30/30 | 30/30 | 13/20 | 5/20 | 69.9 ms |
+| YOLO SW-06 | — | — | 13/20 | 7/20 | — |
+| **MobileNetV3-Small at 384 px (in the app)** | **29/30** | **29/30** | **14/20** | **5/20** | **17.0 ms** |
+
+[Settings for this comparison](paint-id-charts.html#swatch-mobile)
 
 ### Did more swatch training help?
 
-We took the selected swatch model (SW-04) and trained it for another 13 epochs with the expanded dataset. We labeled the resulting checkpoint **SW-06**. For a direct comparison, we evaluated both checkpoints again under the same settings. The original checkpoint scored 92.73% in this comparison and 92.11% in the initial search. Its weights were identical in both evaluations.
+We took the best YOLO swatch model (SW-04) and trained it for another 13 epochs with the expanded dataset. We labeled the resulting checkpoint **SW-06**. For a direct comparison, we evaluated both checkpoints again under the same settings. The original checkpoint scored 92.73% in this comparison and 92.11% in the initial search. Its weights were identical in both evaluations.
 
-| Evaluation against SAM masks | Selected swatch model (SW-04) | Extra training (SW-06) |
+| Evaluation against SAM masks | Best YOLO swatch model (SW-04) | Extra training (SW-06) |
 |------------------------------|------------------------------:|-----------------------:|
 | Original validation crops    |                        92.73% |                 91.04% |
 | Original test crops          |                        89.53% |                 86.68% |
@@ -143,7 +187,7 @@ The extra training helped on the four new images but hurt on the original crops.
 
 Both models received the same crops from the six reference polygons. The translucent red overlay marks predicted swatches. On the white tube, the original model selected part of the label. The updated model missed the swatch entirely.
 
-| Tube                | Selected swatch model (SW-04)                                                                      | Extra training (SW-06)                                                     |
+| Tube                | Best YOLO swatch model (SW-04)                                                                    | Extra training (SW-06)                                                     |
 |---------------------|----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|
 | 2 · Band and circle | ![Both red marks selected](assets/paint-id/tube-02-before.jpg)                                     | ![Both marks selected again](assets/paint-id/tube-02-after.jpg)            |
 | 3 · Titanium White  | ![The prediction covers the cap and much of the printed label](assets/paint-id/tube-03-before.jpg) | ![No swatch predicted](assets/paint-id/tube-03-after.jpg)                  |
@@ -151,7 +195,7 @@ Both models received the same crops from the six reference polygons. The translu
 
 On 20 challenging crops with visible swatches, both models matched **13 of 20** at IoU ≥ 0.50. At the stricter 0.75 threshold, extra training improved the count from five to seven. A tube passed if any predicted patch matched any visually labeled patch. This measures whether the model found at least one usable patch. It leaves extra predictions unpenalized.
 
-We kept the original swatch model (SW-04). Both models found a usable patch equally often at our chosen 50% overlap threshold, and the original model scored higher on the larger product-image test.
+Of the two YOLO models, the original (SW-04) was the better one. Both models found a usable patch equally often at our chosen 50% overlap threshold, and the original model scored higher on the larger product-image test.
 
 ### Turning a swatch mask into a color
 

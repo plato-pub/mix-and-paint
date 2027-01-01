@@ -8,7 +8,7 @@ a{color:#116a60}h2{margin-top:2.6rem}img{width:100%}table{border-collapse:collap
 <a href="paint-tube-id.md">Paint tube identification guide</a>
 <h1>Paint tube identification experiments</h1>
 <a href="#mobile">Jump to MobileNetV3 and the resolution comparison</a>
-<p>Each row describes one experiment. TUBE and SW identify tube and swatch training runs. PM identifies a paint matcher, TS a two-stage matcher and OCR a crop preparation method. Teal marks the selected configurations. The tables give the settings for each run.</p>
+<p>Each row describes one experiment. TUBE and SW identify tube and swatch training runs. PM identifies a paint matcher, TS a two-stage matcher and OCR a crop preparation method. Teal marks the best configuration in each group. For tubes and swatches that is the best YOLO run; the app itself uses MobileNetV3 models for both, because of licensing. The tables give the settings for each run.</p>
 <h2 id="tube">Tube segmentation with YOLO26n-seg</h2><p>We fine-tuned the same YOLO26n-seg network pretrained on everyday objects (COCO). Mask mAP averages precision over overlap thresholds from 50% to 95% against masks from the Segment Anything Model (SAM).</p><img src="assets/paint-id/tube.png" alt="Tube segmentation"><table><thead><tr><th>Run</th><th>Result</th><th>Configuration</th></tr></thead><tbody>
 <tr class=""><td>TUBE-01</td><td>76.67%</td><td>All training scenes, all model layers trained, AdamW optimizer, initial learning rate 0.001, cosine learning-rate schedule, 17 epochs.</td></tr>
 <tr class=""><td>TUBE-02</td><td>73.98%</td><td>All training scenes, first 10 backbone layers frozen, AdamW optimizer, initial learning rate 0.001, cosine learning-rate schedule, 20 epochs.</td></tr>
@@ -22,13 +22,13 @@ a{color:#116a60}h2{margin-top:2.6rem}img{width:100%}table{border-collapse:collap
 <!-- mobile-results -->
 <section id="mobile">
 <h2>Tube segmentation with MobileNetV3</h2>
-<p>Can a small model find more tubes in a crowded photo without adding false detections? We fine-tuned an ImageNet backbone to predict tube interiors and boundaries. Each point below is a MobileNet experiment. The earlier YOLO runs use a different evaluator.</p>
+<p>Can a small model find more tubes in a crowded photo without adding false detections? We fine-tuned an ImageNet backbone to predict tube interiors and boundaries. Each point below is a MobileNet experiment. The earlier YOLO runs use a different evaluator.</p><p><strong>Run 17 (640 px) is the tube model in the app.</strong> Its rows are marked in teal.</p>
 <p><b>Recall</b> counts the share of reference tubes found. <b>Precision</b> counts the share of predictions that matched a tube. A match needs at least 50% mask intersection over union with one SAM reference. Mask AP averages over thresholds from 50% to 95%.</p>
 <h3>Resolution on the test photos</h3>
 <p>All three runs start from the same 512 px checkpoint (08) and fine-tune for ten epochs on identical batches. We select checkpoints on validation, then count matches in the same 31 test photos. The crowded column covers six photos with at least eight tubes each.</p>
 <div style="overflow-x:auto"><table><thead><tr><th>Run</th><th>Input</th><th>Found</th><th>Crowded</th><th>Recall</th><th>Precision</th><th>Mask AP</th><th>iPhone X</th></tr></thead><tbody>
 <tr><td>12a</td><td>512 px</td><td>119/165</td><td>45/75</td><td>72.1%</td><td>80.4%</td><td>51.2%</td><td>34.5 ms</td></tr>
-<tr><td>17</td><td>640 px</td><td>122/165</td><td>48/75</td><td>73.9%</td><td>84.1%</td><td>55.2%</td><td>48.6 ms</td></tr>
+<tr class="chosen"><td>17</td><td>640 px</td><td>122/165</td><td>48/75</td><td>73.9%</td><td>84.1%</td><td>55.2%</td><td>48.6 ms</td></tr>
 <tr><td>18</td><td>768 px</td><td>122/165</td><td>47/75</td><td>73.9%</td><td>82.4%</td><td>54.2%</td><td>70.4 ms</td></tr>
 </tbody></table></div>
 <p><small>Phone times are median CPU-only Core ML predictions over 30 warm runs. They exclude image preparation and mask grouping. Scores come from PyTorch.</small></p>
@@ -141,17 +141,23 @@ a{color:#116a60}h2{margin-top:2.6rem}img{width:100%}table{border-collapse:collap
 <tr><td>14</td><td>76.7%</td><td>83.6%</td><td>49.0%</td><td style="min-width:230px">Learn distance to each tube’s edge during training.</td></tr>
 <tr><td>15</td><td>76.7%</td><td>81.8%</td><td>49.8%</td><td style="min-width:230px">Learn swatch locations and distance to the edge together.</td></tr>
 <tr><td>16</td><td>75.1%</td><td>81.0%</td><td>50.0%</td><td style="min-width:230px">Feed the predicted swatch map into the tube head.</td></tr>
-<tr><td>17</td><td>82.4%</td><td>80.7%</td><td>57.2%</td><td style="min-width:230px">Fine-tune and evaluate at 640 px.</td></tr>
+<tr class="chosen"><td>17</td><td>82.4%</td><td>80.7%</td><td>57.2%</td><td style="min-width:230px">Fine-tune and evaluate at 640 px.</td></tr>
 <tr><td>18</td><td>85.5%</td><td>82.1%</td><td>60.4%</td><td style="min-width:230px">Fine-tune and evaluate at 768 px.</td></tr>
 </tbody></table></div></section>
 <!-- /mobile-results -->
-<h2 id="swatch">Swatch segmentation</h2><p>The first five rows show the original validation scores. When we reevaluated the selected swatch model alongside the version trained on extra data, it scored 92.73% versus 91.04%.</p><img src="assets/paint-id/swatch.png" alt="Swatch segmentation"><table><thead><tr><th>Run</th><th>Result</th><th>Configuration</th></tr></thead><tbody>
+<h2 id="swatch">Swatch segmentation with YOLO26n-seg</h2><p>The first five rows show the original validation scores. When we reevaluated the best YOLO swatch model (SW-04) alongside the version trained on extra data, it scored 92.73% versus 91.04%.</p><img src="assets/paint-id/swatch.png" alt="Swatch segmentation"><table><thead><tr><th>Run</th><th>Result</th><th>Configuration</th></tr></thead><tbody>
 <tr class=""><td>SW-01</td><td>89.31%</td><td>Started from COCO-pretrained YOLO26n-seg, all model layers trained, AdamW optimizer, initial learning rate 0.0003, no cosine schedule, 300 seconds.</td></tr>
 <tr class=""><td>SW-02</td><td>89.82%</td><td>Started from COCO-pretrained YOLO26n-seg, all model layers trained, AdamW optimizer, initial learning rate 0.001, cosine learning-rate schedule, 449 seconds.</td></tr>
 <tr class=""><td>SW-03</td><td>91.90%</td><td>Started from COCO-pretrained YOLO26n-seg, first 10 backbone layers frozen, AdamW optimizer, initial learning rate 0.0003, no cosine schedule, 305 seconds.</td></tr>
 <tr class="chosen"><td>SW-04</td><td>92.11%</td><td>Started from TUBE-07, the trained tube segmentation model, all model layers trained, AdamW optimizer, initial learning rate 0.0003, no cosine schedule, 248 seconds. </td></tr>
 <tr class=""><td>SW-05</td><td>89.53%</td><td>Started from COCO-pretrained YOLO26n-seg, all model layers trained, SGD optimizer, initial learning rate 0.01, cosine learning-rate schedule, 612 seconds.</td></tr>
-<tr class=""><td>SW-06</td><td>91.04%</td><td>Started from the selected swatch checkpoint (SW-04), incremental fine-tuning with prior training data and new augmented tubes, all layers trained, AdamW, initial learning rate 0.0001.</td></tr></tbody></table>
+<tr class=""><td>SW-06</td><td>91.04%</td><td>Started from the best YOLO swatch checkpoint (SW-04), incremental fine-tuning with prior training data and new augmented tubes, all layers trained, AdamW, initial learning rate 0.0001.</td></tr></tbody></table>
+<h2 id="swatch-mobile">Swatch segmentation with MobileNetV3</h2><p>We fine-tuned a second MobileNetV3-Small at 384 px to find the printed color patch, starting from an early MobileNet tube checkpoint and keeping only the foreground output. Training stopped at epoch 11 and validation selected epoch 6. The table counts crops where a predicted patch overlaps a reference patch by at least 50% or 75%. The decoder settings (probability of at least 0.8, patches of at least 16 pixels) were chosen on validation. <strong>The MobileNetV3 model with those settings is the swatch model in the app.</strong></p><table><thead><tr><th>Model</th><th>Original test, 50%</th><th>Original test, 75%</th><th>Realistic crops, 50%</th><th>Realistic crops, 75%</th><th>iPhone X</th></tr></thead><tbody>
+<tr><td>YOLO SW-04</td><td>30/30</td><td>30/30</td><td>13/20</td><td>5/20</td><td>69.9 ms</td></tr>
+<tr><td>YOLO SW-06</td><td>—</td><td>—</td><td>13/20</td><td>7/20</td><td>—</td></tr>
+<tr><td>MobileNetV3, first decoder settings</td><td>29/30</td><td>27/30</td><td>14/20</td><td>6/20</td><td>17.0 ms</td></tr>
+<tr class="chosen"><td>MobileNetV3, settings chosen on validation</td><td>29/30</td><td>29/30</td><td>14/20</td><td>5/20</td><td>17.0 ms</td></tr>
+</tbody></table><p>Phone times are median CPU-only Core ML predictions and exclude image preparation and patch grouping. The realistic set has only crops with a visible swatch, so it does not measure false alarms. A one-crop difference is too small to claim better accuracy; the switch was made for licensing.</p>
 <h2 id="matcher">Catalog matching</h2><p>All matchers used the same original-size masked crops. With enlarged rectangles, the three two-stage variants tied on first choices. The original two-stage search alone placed all 30 expected products in its top three.</p><img src="assets/paint-id/matcher.png" alt="Catalog matching"><table><thead><tr><th>Run</th><th>Result</th><th>Configuration</th></tr></thead><tbody>
 <tr class=""><td>PM-01</td><td>0/30</td><td>Exact text tokens.</td></tr>
 <tr class=""><td>PM-02</td><td>4/30</td><td>Tokens and substring matches.</td></tr>
