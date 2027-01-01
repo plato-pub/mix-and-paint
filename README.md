@@ -108,9 +108,9 @@ The refined palette swaps in Cadmium Yellow Extra Deep for the skin and the brow
 
 The app puts the pieces above together. It is built on Tauri 3, so the same code runs both as an iOS app and as a web app in a browser.
 
-| Home | Mixing controls | Mix result |
+| Home | Identifying paints | Mix result |
 |---|---|---|
-| <img src="docs/assets/tutorial/start.png" width="230" alt="The Paintings tab with photo buttons and sample pictures"> | <img src="docs/assets/tutorial/choose.png" width="230" alt="A sheet offering my paints or a palette, the number of colors and the most tubes"> | <img src="docs/assets/tutorial/result.png" width="230" alt="The painting redrawn with the chosen tubes, with the tubes and mixed colors listed below"> |
+| <img src="docs/assets/tutorial/start.png" width="230" alt="The Paintings tab with photo buttons and sample pictures"> | <img src="docs/assets/tutorial/scan.png" width="230" alt="A photo of paint tubes with each tube outlined and a paint proposed for it"> | <img src="docs/assets/tutorial/result.png" width="230" alt="The painting redrawn with the chosen tubes, with the tubes and mixed colors listed below"> |
 
 - **Paints:** photograph your tubes, and the app outlines each one, reads its label and proposes the paint for you to confirm.
 - **Focus:** the app suggests the part of the photo that matters most, and a tap or a dragged box changes it.
@@ -125,6 +125,10 @@ The app puts the pieces above together. It is built on Tauri 3, so the same code
 - The app is under `app/`; [how it is built and how to run it](app/README.md).
 - The mixing algorithms are under `app/engine/` and the Core ML models under `app/models/`.
 - Training code, working notes, experiment records and datasets are kept outside this repository.
+
+## Development tools
+
+This project is developed with [Claude Code](https://claude.com/claude-code), Anthropic's coding agent, using the Claude Fable 5.2 model (`claude-fable-5-2`), and with [Codex](https://openai.com/codex/), OpenAI's coding agent.
 
 ## License
 

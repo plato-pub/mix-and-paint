@@ -51,29 +51,20 @@ This walk-through starts with an empty app and ends with an adjusted mix.
 
 ### 1. Add your paints
 
-Open the **Paints** tab. Tap **Scan tubes** to photograph your tubes, or **From a photo** to use a picture you already have. The app outlines each tube, reads its label and proposes a paint. A proposal it is sure of is ticked; the others say "please check", as all three do in this crowded photo. Tap a row to change it, then tap **Add**. You can also type a name into the search box.
+Open the **Paints** tab. Tap **Scan tubes** to photograph your tubes, or **From a photo** to use a picture you already have. The app outlines each tube, reads its label and proposes a paint. A proposal it is sure of is ticked; the others say "please check", as both do in this crowded photo. A tube whose label could not be read is listed separately. Tap a row to change it, then tap **Add**. You can also type a name into the search box.
 
 No tubes at hand? Skip this step and mix from a well-known palette in step 4.
 
 | Empty at first | Tubes found and read | Your paints |
 |---|---|---|
-| <img src="assets/tutorial/paints-empty.png" width="165" alt="The Paints tab with no paints yet"> | <img src="assets/tutorial/scan.png" width="165" alt="A photo of tubes with three proposals, each marked please check"> | <img src="assets/tutorial/paints.png" width="165" alt="The list of paints owned"> |
+| <img src="assets/tutorial/paints-empty.png" width="250" alt="The Paints tab with no paints yet"> | <img src="assets/tutorial/scan.png" width="250" alt="A photo of tubes with three outlined, two proposals marked please check"> | <img src="assets/tutorial/paints.png" width="250" alt="The list of paints owned"> |
 
-### 2. Pick a photo
-
-Open the **Paintings** tab. **Take a photo** opens the camera and **Choose a photo** opens your library. To try the app first, tap one of the samples. This walk-through uses *The Little Knitter*.
-
-### 3. Confirm the focus
-
-The app lights the part of the photo it thinks matters most. Colors there count more when the tubes are chosen. **Tap** the photo to add a spot, or **drag** a box around your subject to keep only what is inside it. **No focus** treats the whole photo equally and **Suggested** returns to the app's choice. Tap **Continue** when it looks right.
-
-### 4. Choose what to mix from
-
-**My paints** lets the app pick the best few of your own tubes for this photo. **A palette** uses a well-known set, such as Zorn, or one you have saved. **Colors to mix** is how many main colors get a recipe, and **Most tubes on the palette** limits how many tubes you will squeeze out. The app remembers these choices. Tap **Mix colors**.
+### 2 to 4. Pick a photo, confirm the focus, choose what to mix from
 
 | 2. Pick a photo | 3. Confirm the focus | 4. Choose what to mix from |
 |---|---|---|
-| <img src="assets/tutorial/start.png" width="165" alt="The Paintings tab with photo buttons and sample pictures"> | <img src="assets/tutorial/focus.png" width="165" alt="The photo with the girl lit and the rest dimmed"> | <img src="assets/tutorial/choose.png" width="165" alt="A sheet offering my paints or a palette, the number of colors and the most tubes"> |
+| <img src="assets/tutorial/start.png" width="250" alt="The Paintings tab with photo buttons and sample pictures"> | <img src="assets/tutorial/focus.png" width="250" alt="The photo with the girl lit and the rest dimmed"> | <img src="assets/tutorial/choose.png" width="250" alt="A sheet offering my paints or a palette, the number of colors and the most tubes"> |
+| Open the **Paintings** tab. **Take a photo** opens the camera and **Choose a photo** opens your library. To try the app first, tap a sample. This walk-through uses *The Little Knitter*. | The app lights the part of the photo it thinks matters most; colors there count more. **Tap** to add a spot, or **drag** a box to keep only what is inside it. **No focus** treats the whole photo equally. Tap **Continue**. | **My paints** lets the app pick the best few of your tubes. **A palette** uses a well-known set, such as Zorn, or one you saved. Set how many colors get a recipe and the most tubes to squeeze out, then tap **Mix colors**. |
 
 ### 5. Read the mix
 
@@ -81,7 +72,7 @@ The picture is now painted with the mixes. Under it are the tubes the app chose 
 
 | The mix | One color's recipe |
 |---|---|
-| <img src="assets/tutorial/result.png" width="165" alt="The mixed preview with the chosen tubes and the strip of colors"> | <img src="assets/tutorial/recipe.png" width="165" alt="A recipe in parts for one color"> |
+| <img src="assets/tutorial/result.png" width="250" alt="The mixed preview with the chosen tubes and the strip of colors"> | <img src="assets/tutorial/recipe.png" width="250" alt="A recipe in parts for one color"> |
 
 ### 6. Adjust
 
@@ -91,7 +82,7 @@ To change a single color, tap it and use the same scale in its recipe panel.
 
 | The whole painting, lighter | One color adjusted |
 |---|---|
-| <img src="assets/tutorial/adjust.png" width="165" alt="The scale moved two stops toward lighter"> | <img src="assets/tutorial/adjust-one.png" width="165" alt="The scale in one color's recipe panel"> |
+| <img src="assets/tutorial/adjust.png" width="250" alt="The scale moved two stops toward lighter"> | <img src="assets/tutorial/adjust-one.png" width="250" alt="The scale in one color's recipe panel"> |
 
 ### 7. Save
 
@@ -99,4 +90,4 @@ Type a name at the top and tap **Save**. The painting, its tubes and its recipes
 
 | Saved | Palettes |
 |---|---|
-| <img src="assets/tutorial/saved.png" width="165" alt="The saved painting in the Paintings tab"> | <img src="assets/tutorial/palettes.png" width="165" alt="The Palettes tab"> |
+| <img src="assets/tutorial/saved.png" width="250" alt="The saved painting in the Paintings tab"> | <img src="assets/tutorial/palettes.png" width="250" alt="The Palettes tab"> |
